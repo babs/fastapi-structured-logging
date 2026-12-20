@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fastapi-structured-logging"
 dynamic = ["version"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Damien Degois", email = "damien@degois.info" }]
 description = "fastapi structured logging middleware (accesslog, opentelemetry)"
 readme = "README.md"

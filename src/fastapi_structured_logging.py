@@ -3,15 +3,10 @@ import ipaddress
 import logging
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field
 from typing import Any
-from typing import Callable
-from typing import Dict
-from typing import List
-from typing import Optional
-from typing import Set
-from typing import Union
 
 import orjson
 import structlog
@@ -74,7 +69,7 @@ def json_serializer(obj: Any, default=None) -> str:
     return orjson.dumps(obj, default=default).decode("utf-8")
 
 
-def setup_logging(json_logs: Optional[bool] = None, log_level: str = "INFO", utc: bool = True):
+def setup_logging(json_logs: bool | None = None, log_level: str = "INFO", utc: bool = True):
     """Configure structlog-based logging for FastAPI applications.
 
     Args:
@@ -157,7 +152,7 @@ class AccessLogConfig:
     include_referer: bool = False
 
     # Filtering options
-    exclude_paths_if_ok_or_missing: Set[str] = field(
+    exclude_paths_if_ok_or_missing: set[str] = field(
         default_factory=lambda: {
             "/healthz",
             "/livez",
@@ -165,34 +160,34 @@ class AccessLogConfig:
             "/metrics",
         }
     )
-    exclude_paths: Set[str] = field(default_factory=lambda: {"/favicon.ico"})
-    exclude_methods: Set[str] = field(default_factory=set)
-    exclude_status_codes: Set[int] = field(default_factory=set)
-    min_process_time: Optional[float] = None  # Only log requests taking longer than this
-    max_process_time: Optional[float] = None  # Only log requests taking less than this
+    exclude_paths: set[str] = field(default_factory=lambda: {"/favicon.ico"})
+    exclude_methods: set[str] = field(default_factory=set)
+    exclude_status_codes: set[int] = field(default_factory=set)
+    min_process_time: float | None = None  # Only log requests taking longer than this
+    max_process_time: float | None = None  # Only log requests taking less than this
 
     # Custom message format
     custom_message: str = "Access"
 
     # Additional custom fields
-    custom_fields: Dict[str, Any] = field(default_factory=dict)
+    custom_fields: dict[str, Any] = field(default_factory=dict)
 
     # Logger name
     logger_name: str = "access_log"
 
     # Trusted proxy CIDR ranges
-    trusted_proxy: List[str] = field(default_factory=list)
+    trusted_proxy: list[str] = field(default_factory=list)
 
 
 class AccessLogMiddleware(BaseHTTPMiddleware):
     """FastAPI middleware for configurable access logging."""
 
-    def __init__(self, app: ASGIApp, config: Optional[AccessLogConfig] = None):
+    def __init__(self, app: ASGIApp, config: AccessLogConfig | None = None):
         super().__init__(app)
         self.config: AccessLogConfig = config or AccessLogConfig()
         self.logger = structlog.get_logger(self.config.logger_name)
         try:
-            self._cache_trusted_proxy_networks: List[Union[ipaddress.IPv4Network, ipaddress.IPv6Network]] = [
+            self._cache_trusted_proxy_networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = [
                 ipaddress.ip_network(cidr) for cidr in self.config.trusted_proxy
             ]
         except ValueError:
@@ -237,21 +232,21 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
 
         return True
 
-    def __extract_client_ip(self, request: Request) -> Optional[str]:
+    def __extract_client_ip(self, request: Request) -> str | None:
         """Extract client IP from request headers or connection info."""
-        remote_host: Optional[str] = request.client.host if request.client else None
+        remote_host: str | None = request.client.host if request.client else None
         if remote_host and self.__is_trusted_proxy(remote_host):
-            x_forwarded_for: Optional[str] = request.headers.get("x-forwarded-for")
+            x_forwarded_for: str | None = request.headers.get("x-forwarded-for")
             if x_forwarded_for:
                 return x_forwarded_for.split(",")[0].strip()
 
-            x_real_ip: Optional[str] = request.headers.get("x-real-ip")
+            x_real_ip: str | None = request.headers.get("x-real-ip")
             if x_real_ip:
                 return x_real_ip
 
         return remote_host
 
-    def __build_context_vars(self, request: Request) -> Dict[str, Any]:
+    def __build_context_vars(self, request: Request) -> dict[str, Any]:
         """Build context variables for structured logging."""
         context_vars = {}
 
@@ -299,7 +294,7 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
 
         return context_vars
 
-    def __build_log_data(self, response: Response, process_time: float) -> Dict[str, Any]:
+    def __build_log_data(self, response: Response, process_time: float) -> dict[str, Any]:
         """Build log data for the access log entry."""
         log_data = {}
 
