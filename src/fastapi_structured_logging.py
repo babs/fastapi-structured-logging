@@ -1,3 +1,4 @@
+import datetime
 import ipaddress
 import logging
 import sys
@@ -63,23 +64,27 @@ def _rename_event_to_message(_, __, event_dict: dict[str, Any]) -> dict[str, Any
     return event_dict
 
 
+def _add_local_timestamp(_, __, event_dict: dict[str, Any]) -> dict[str, Any]:
+    # structlog's TimeStamper(utc=False) emits naive ISO strings; keep the offset so they stay unambiguous.
+    event_dict["timestamp"] = datetime.datetime.now().astimezone().isoformat()
+    return event_dict
+
+
 def json_serializer(obj: Any, default=None) -> str:
     return orjson.dumps(obj, default=default).decode("utf-8")
 
 
-def setup_logging(
-    json_logs: Optional[bool] = None, log_level: str = "INFO", utc: bool = True
-):
+def setup_logging(json_logs: Optional[bool] = None, log_level: str = "INFO", utc: bool = True):
     """Configure structlog-based logging for FastAPI applications.
 
     Args:
-    
+        json_logs: Force JSON output if True, console output if False.
+            Defaults to JSON when stdout is not a tty.
         log_level: Logging level string (e.g., "DEBUG", "INFO", "WARNING", "ERROR").
-        utc: Whether timestamps should use UTC time or local system time.
-            When ``True`` (default), all timestamps are emitted in UTC
-            (ISO-8601 with a trailing ``Z``).  When ``False``, timestamps
-            use the local timezone of the running process (honours the
-            environment variable ``TZ`` / container timezone).
+        utc: When ``True`` (default), timestamps are ISO-8601 in UTC with a
+            trailing ``Z``. When ``False``, they use the process local timezone
+            (``TZ`` / container timezone) with an explicit UTC offset
+            (e.g. ``+03:00``).
     """
     if json_logs is None:
         json_logs = not sys.stdout.isatty()
@@ -92,7 +97,7 @@ def setup_logging(
         structlog.stdlib.PositionalArgumentsFormatter(),
         structlog.stdlib.ExtraAdder(),
         _drop_color_message_key,
-        structlog.processors.TimeStamper(fmt="iso", utc=utc),
+        structlog.processors.TimeStamper(fmt="iso") if utc else _add_local_timestamp,
         structlog.processors.StackInfoRenderer(),
     ]
     if json_logs:

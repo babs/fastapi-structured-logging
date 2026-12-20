@@ -32,6 +32,7 @@ The library provides extensive configuration options to customize logging and ac
 
 - `json_logs` (Optional[bool]): Forces JSON output if True, console output if False. Defaults to JSON if stdout is not a tty (e.g., in containers or files). Example: `setup_logging(json_logs=True)` for always JSON logs.
 - `log_level` (str): Sets the logging level (e.g., "DEBUG", "INFO", "WARNING"). Defaults to "INFO". Example: `setup_logging(log_level="DEBUG")` to enable debug logging.
+- `utc` (bool): Timestamps in UTC with a trailing `Z` if True (default). If False, timestamps use the process local timezone (`TZ`) with an explicit offset (e.g. `2026-01-01T12:00:00.123456+03:00`). Example: `setup_logging(utc=False)`.
 
 ### AccessLogMiddleware Options
 
