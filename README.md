@@ -92,8 +92,8 @@ pre-commit install
 ## Test
 
 ```bash
-. venv/bin/activate
-uv pip install -e .[full]
+. .venv/bin/activate
+uv pip install -e .[tests]
 pytest --cov-report html --cov-report term --cov-report xml:cov.xml
 ```
 
