@@ -9,7 +9,7 @@ This example demonstrates how to integrate structured logging into a FastAPI app
 
 ## Prerequisites
 
-- Python 3.9+
+- Python 3.10+
 - [uv](https://github.com/astral-sh/uv) package manager
 
 ## Installation
