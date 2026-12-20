@@ -25,7 +25,7 @@ classifiers = [
 ]
 [project.optional-dependencies]
 otlp = ["opentelemetry-api", "opentelemetry-sdk"]
-tests = ["fastapi-structured-logging[otlp]", "pytest"]
+tests = ["fastapi-structured-logging[otlp]", "pytest", "pytest-cov>=7"]
 
 [project.urls]
 homepage = "https://github.com/babs/fastapi-structured-logging"
@@ -37,7 +37,7 @@ package-dir = { "" = "src" }
 version = { file = "VERSION" }
 
 [tool.pytest.ini_options]
-addopts = "--cov=fastapi-structured-logging"
+addopts = "--cov=fastapi_structured_logging"
 testpaths = ["tests"]
 filterwarnings = ["ignore:Call to deprecated method __init__."]
 
@@ -55,3 +55,7 @@ warn_return_any = true
 warn_unreachable = true
 warn_unused_configs = true
 no_implicit_reexport = true
+
+[tool.coverage.run]
+# Tests run the module in subprocesses (TZ is read at interpreter start).
+patch = ["subprocess"]
